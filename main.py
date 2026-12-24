@@ -45,6 +45,11 @@ def solve_one(U, masks):
             n |= ms[i]
         neigh[e] = n
     maxsz = ms[0].bit_count()
+    # prefix sums of subset sizes, largest first: left subsets can cover
+    # at most pref[left] new elements, a sharper cap than left * maxsz
+    pref = [0]
+    for m in ms:
+        pref.append(pref[-1] + m.bit_count())
 
     # greedy upper bound
     unc = full
@@ -90,8 +95,9 @@ def solve_one(U, masks):
         prev = failed.get(unc)
         if prev is not None and prev >= left:
             return False
-        # lower bounds
-        if -(-unc.bit_count() // maxsz) > left:
+        # lower bounds: even the largest `left` subsets together must
+        # be able to cover what is left uncovered
+        if pref[left if left < len(pref) else -1] < unc.bit_count():
             failed[unc] = left
             return False
         if packing_lb(unc, left) > left:
